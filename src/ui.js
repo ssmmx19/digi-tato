@@ -741,7 +741,8 @@ export class UIController {
 
   renderShop() {
     const e = this.engine;
-    this.el.shopWaveKicker.textContent = `WAVE ${e.wave}/20 CLEAR! · SPACE 선택 · F 꾹 리롤 · ENTER 꾹 출격`;
+    const clearTag = e.wave % 10 === 0 ? `WAVE ${e.wave}/20 BOSS CLEAR!` : `WAVE ${e.wave}/20 CLEAR!`;
+    this.el.shopWaveKicker.textContent = `${clearTag} · SPACE 선택 · F 꾹 리롤 · ENTER 꾹 출격`;
     this.el.shopBits.textContent = `${e.bits}`;
     const rrCost = e.getShopRerollCost();
     this.el.shopRerollCost.textContent = `${rrCost}`;

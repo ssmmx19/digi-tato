@@ -20,25 +20,52 @@ const VIEW_W = 860;
 const VIEW_H = 540;
 
 const ENEMY_SPECS = {
+  // === FIXED-STAT MONSTER SPECIES (Wave 1 -> Wave 20) ===
+  // Old species NEVER scale up invisibly; tougher waves introduce NEW stronger species!
   slime: {
-    sprite: 'slime', hp: 16, speed: 112, dmg: 5, radius: 16, size: 36, bits: 2, xp: 2, kbRes: 0.95,
+    sprite: 'slime', hp: 16, speed: 112, dmg: 4, radius: 16, size: 36, bits: 2, xp: 2, kbRes: 0.95,
     atkStyle: 'lunge', atkRange: 50, strikeDist: 28, strikeRadius: 28, windup: 0.36, atkCd: 1.05, lunge: 165,
   },
   bat: {
-    sprite: 'bat', hp: 11, speed: 180, dmg: 5, radius: 14, size: 34, bits: 2, xp: 2, kbRes: 1.1,
+    sprite: 'bat', hp: 14, speed: 178, dmg: 5, radius: 14, size: 34, bits: 2, xp: 2, kbRes: 1.1,
     atkStyle: 'lunge', atkRange: 64, strikeDist: 36, strikeRadius: 26, windup: 0.28, atkCd: 0.88, lunge: 225,
   },
   spitter: {
-    sprite: 'spitter', hp: 22, speed: 94, dmg: 5, radius: 16, size: 38, bits: 3, xp: 3, kbRes: 0.85,
-    atkStyle: 'ranged', atkRange: 490, windup: 0.34, atkCd: 1.8,
+    sprite: 'spitter', hp: 26, speed: 96, dmg: 6, radius: 16, size: 38, bits: 3, xp: 3, kbRes: 0.85,
+    atkStyle: 'ranged', atkRange: 490, windup: 0.34, atkCd: 1.75, bulletSpeed: 265,
   },
   tank: {
-    sprite: 'tank', hp: 68, speed: 80, dmg: 9, radius: 22, size: 48, bits: 6, xp: 5, kbRes: 0.28,
-    atkStyle: 'slam', atkRange: 66, strikeDist: 0, strikeRadius: 70, windup: 0.58, atkCd: 1.65, lunge: 0,
+    sprite: 'tank', hp: 85, speed: 82, dmg: 9, radius: 22, size: 48, bits: 5, xp: 4, kbRes: 0.28,
+    atkStyle: 'slam', atkRange: 66, strikeDist: 0, strikeRadius: 70, windup: 0.56, atkCd: 1.6, lunge: 0,
   },
   bomber: {
-    sprite: 'bomber', hp: 26, speed: 138, dmg: 10, radius: 16, size: 38, bits: 4, xp: 4, kbRes: 0.8,
-    atkStyle: 'bomb', atkRange: 76, strikeRadius: 88, windup: 0.58, atkCd: 1.0,
+    sprite: 'bomber', hp: 34, speed: 138, dmg: 11, radius: 16, size: 38, bits: 4, xp: 4, kbRes: 0.8,
+    atkStyle: 'bomb', atkRange: 76, strikeRadius: 88, windup: 0.56, atkCd: 1.0,
+  },
+  // Wave 7+: Tri-Eye — ALWAYS fires 3-way fan!
+  tri_eye: {
+    sprite: 'tri_eye', hp: 58, speed: 94, dmg: 8, radius: 18, size: 42, bits: 5, xp: 5, kbRes: 0.72,
+    atkStyle: 'ranged_fan', atkRange: 520, windup: 0.38, atkCd: 1.95, bulletSpeed: 260,
+  },
+  // Wave 9+: Cyber Wolf — ultra-fast hunter with snappy long lunge!
+  cyber_wolf: {
+    sprite: 'cyber_wolf', hp: 78, speed: 196, dmg: 11, radius: 17, size: 42, bits: 6, xp: 5, kbRes: 0.78,
+    atkStyle: 'lunge', atkRange: 76, strikeDist: 44, strikeRadius: 30, windup: 0.26, atkCd: 0.82, lunge: 270,
+  },
+  // Wave 12+: Mecha Kabuto — super-armored heavy beetle tank!
+  mecha_beetle: {
+    sprite: 'mecha_beetle', hp: 210, speed: 92, dmg: 14, radius: 25, size: 54, bits: 9, xp: 8, kbRes: 0.14,
+    atkStyle: 'slam', atkRange: 76, strikeDist: 0, strikeRadius: 82, windup: 0.54, atkCd: 1.45, lunge: 0,
+  },
+  // Wave 14+: Nova Squid — cosmic ranged turret firing 6-way orb ring!
+  nova_squid: {
+    sprite: 'nova_squid', hp: 130, speed: 86, dmg: 11, radius: 19, size: 44, bits: 8, xp: 7, kbRes: 0.65,
+    atkStyle: 'ranged_ring', atkRange: 520, windup: 0.42, atkCd: 2.25, bulletSpeed: 240,
+  },
+  // Wave 16+: Reaper Byte — elite fast high-damage crimson scythe slasher!
+  reaper_byte: {
+    sprite: 'reaper_byte', hp: 165, speed: 174, dmg: 16, radius: 19, size: 46, bits: 10, xp: 9, kbRes: 0.45,
+    atkStyle: 'lunge', atkRange: 84, strikeDist: 48, strikeRadius: 36, windup: 0.3, atkCd: 0.9, lunge: 280,
   },
   boss: {
     sprite: 'boss', hp: 2600, speed: 132, dmg: 16, radius: 38, size: 94, bits: 75, xp: 60, kbRes: 0.02,
@@ -315,8 +342,9 @@ export class GameEngine {
       w.recoil = 0;
     }
 
-    // Immediate opening spawns around and just outside camera edges
-    for (let i = 0; i < 5; i++) {
+    // Immediate opening spawns around the player so waves feel lively from second 1!
+    const openingCount = this.waveCfg.initialBurst || 6;
+    for (let i = 0; i < openingCount; i++) {
       this.queueEnemySpawn();
     }
 
@@ -377,12 +405,12 @@ export class GameEngine {
     if (this.enemies.length + this.spawns.length >= this.waveCfg.maxEnemies) return;
     const type = forcedType || this.waveCfg.pool[Math.floor(Math.random() * this.waveCfg.pool.length)];
 
-    // Spawn around the player (both near screen edge and off-screen flanks for Brotato unpredictability!)
+    // Spawn around the player (near camera edges and just off-screen so swarms stay intense!)
     let x = this.player.x;
     let y = this.player.y;
     for (let tries = 0; tries < 14; tries++) {
       const a = Math.random() * Math.PI * 2;
-      const dist = 210 + Math.random() * 460;
+      const dist = 195 + Math.random() * 245;
       const cx = this.player.x + Math.cos(a) * dist;
       const cy = this.player.y + Math.sin(a) * dist;
       if (cx >= 46 && cx <= ARENA_W - 46 && cy >= 46 && cy <= ARENA_H - 46) {
@@ -642,9 +670,13 @@ export class GameEngine {
     this.updatePlayer(dt);
     this.updateSpawns(dt);
     this.updateWeapons(dt);
+    if (this.state !== 'playing') return;
     this.updateProjectiles(dt);
+    if (this.state !== 'playing') return;
     this.updateEnemies(dt);
+    if (this.state !== 'playing') return;
     this.updateEnemyBullets(dt);
+    if (this.state !== 'playing') return;
     this.updateDrops(dt, false);
 
     // Check crate spawn (rarer, Bits-only bonus, no free heal)
@@ -835,6 +867,7 @@ export class GameEngine {
         w.cd = Math.max(0.14, (def.cooldown * tierCdFactor) / atkSpdMult);
         w.recoil = def.kind === 'melee' ? -14 : 9;
         this.fireWeapon(w, def, pos, w.angle, target, effRange);
+        if (this.state !== 'playing') return;
       }
     }
   }
@@ -905,6 +938,7 @@ export class GameEngine {
           while (diff < -Math.PI) diff += Math.PI * 2;
           if (Math.abs(diff) <= 1.15) {
             this.hitEnemy(e, dmg, isCrit, def.knockback, Math.cos(angle), Math.sin(angle));
+            if (this.state !== 'playing') return;
           }
         }
       }
@@ -925,6 +959,7 @@ export class GameEngine {
         const d = Math.hypot(dx, dy) || 1;
         if (d <= effRange + e.radius) {
           this.hitEnemy(e, dmg, isCrit, def.knockback, dx / d, dy / d);
+          if (this.state !== 'playing') return;
         }
       }
     } else if (def.kind === 'zap') {
@@ -954,13 +989,15 @@ export class GameEngine {
 
       const pts = [{ x: pos.x, y: pos.y }, ...chain.map((e) => ({ x: e.x, y: e.y }))];
       this.fx.push({ kind: 'lightning', points: pts, color: def.projColor, life: 0.16, maxLife: 0.16 });
-      chain.forEach((e, idx) => {
+      for (let idx = 0; idx < chain.length; idx++) {
+        if (this.state !== 'playing') return;
+        const e = chain[idx];
         const falloff = idx === 0 ? 1 : 0.78;
         const dx = e.x - pos.x;
         const dy = e.y - pos.y;
         const d = Math.hypot(dx, dy) || 1;
         this.hitEnemy(e, Math.max(1, Math.round(dmg * falloff)), isCrit, def.knockback, dx / d, dy / d);
-      });
+      }
     } else if (def.kind === 'boomerang') {
       audio.play('shoot');
       this.projectiles.push({
@@ -1006,6 +1043,7 @@ export class GameEngine {
         const perp = Math.abs(vx * uy - vy * ux);
         if (perp <= e.radius + 10) {
           this.hitEnemy(e, dmg, isCrit, def.knockback, ux, uy);
+          if (this.state !== 'playing') return;
         }
       }
     }
@@ -1013,11 +1051,13 @@ export class GameEngine {
 
   updateProjectiles(dt) {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      if (this.state !== 'playing') return;
       const pr = this.projectiles[i];
+      if (!pr) continue;
       pr.life -= dt;
 
       if (pr.kind === 'boomerang') {
-        pr.spin += dt * 16;
+        pr.spin += dt * 24;
         if (!pr.returning) {
           pr.outTime -= dt;
           pr.x += pr.vx * dt;
@@ -1027,12 +1067,14 @@ export class GameEngine {
             pr.hitSet.clear(); // Can hit again on return!
           }
         } else {
+          // Fast crisp return (~1036 px/s) so it NEVER feels confused with enemy bullets!
           const dx = this.player.x - pr.x;
           const dy = this.player.y - pr.y;
           const d = Math.hypot(dx, dy) || 1;
-          pr.x += (dx / d) * (pr.speed * 1.25) * dt;
-          pr.y += (dy / d) * (pr.speed * 1.25) * dt;
-          if (d < 22) {
+          const retSpeed = pr.speed * 1.85;
+          pr.x += (dx / d) * retSpeed * dt;
+          pr.y += (dy / d) * retSpeed * dt;
+          if (d < 28) {
             this.projectiles.splice(i, 1);
             continue;
           }
@@ -1050,12 +1092,15 @@ export class GameEngine {
       // Collision with enemies
       let consumed = false;
       for (const e of [...this.enemies]) {
+        if (this.state !== 'playing') return;
         if (pr.hitSet.has(e.uid)) continue;
         const d = Math.hypot(e.x - pr.x, e.y - pr.y);
         if (d <= e.radius + pr.radius) {
           pr.hitSet.add(e.uid);
           const spd = Math.hypot(pr.vx, pr.vy) || 1;
           this.hitEnemy(e, pr.dmg, pr.isCrit, pr.kb, pr.vx / spd, pr.vy / spd);
+          // Critical fix: if hitEnemy killed the Boss and triggered beginWaveEnd(), exit cleanly!
+          if (this.state !== 'playing') return;
           if (pr.kind === 'bullet') {
             if (pr.pierce > 0) pr.pierce -= 1;
             else {
@@ -1139,9 +1184,10 @@ export class GameEngine {
     // Boss defeated = instant epic wave clear!
     if (e.isBoss) {
       this.boss = null;
-      this.shake = 12;
-      this.spawnFloat(e.x, e.y - 20, 'BOSS DEFEATED!', '#ffe047', 18);
-      this.beginWaveEnd();
+      this.shake = 14;
+      this.spawnFloat(e.x, e.y - 26, 'BOSS DEFEATED!', '#ffe047', 20);
+      this.spawnFloat(this.player.x, this.player.y - 54, `WAVE ${this.wave} CLEAR!`, '#53f28b', 18);
+      this.beginWaveEnd(true);
     }
   }
 
@@ -1166,26 +1212,53 @@ export class GameEngine {
 
       if (e.isBoss) {
         this.updateBossAI(e, dt, ux, uy, dist);
-      } else if (e.type === 'spitter') {
+      } else if (spec.atkStyle === 'ranged' || spec.atkStyle === 'ranged_fan' || spec.atkStyle === 'ranged_ring') {
+        // Each ranged species ALWAYS uses its own fixed projectile pattern!
+        // spitter = ALWAYS 1 orb | tri_eye = ALWAYS 3-way fan | nova_squid = ALWAYS 6-way ring!
         if (e.atkState === 'windup') {
-          // Hold position while charging shot telegraph
           e.x += e.vx * dt;
           e.y += e.vy * dt;
           e.atkTimer -= dt;
           if (e.atkTimer <= 0) {
             e.atkState = 'idle';
-            e.shootCd = this.wave >= 6 ? 1.45 : 1.7;
-            const shots = this.wave >= 7 ? [-0.2, 0, 0.2] : [0];
-            for (const off of shots) {
+            e.shootCd = spec.atkCd;
+            const bSpd = spec.bulletSpeed || 265;
+            if (spec.atkStyle === 'ranged') {
               this.enemyBullets.push({
                 x: e.x,
                 y: e.y,
-                vx: Math.cos(e.atkAngle + off) * 275,
-                vy: Math.sin(e.atkAngle + off) * 275,
+                vx: Math.cos(e.atkAngle) * bSpd,
+                vy: Math.sin(e.atkAngle) * bSpd,
                 dmg: e.dmg,
                 radius: 6,
                 life: 3.1,
               });
+            } else if (spec.atkStyle === 'ranged_fan') {
+              for (const off of [-0.24, 0, 0.24]) {
+                this.enemyBullets.push({
+                  x: e.x,
+                  y: e.y,
+                  vx: Math.cos(e.atkAngle + off) * bSpd,
+                  vy: Math.sin(e.atkAngle + off) * bSpd,
+                  dmg: e.dmg,
+                  radius: 6,
+                  life: 3.2,
+                });
+              }
+            } else if (spec.atkStyle === 'ranged_ring') {
+              const count = 6;
+              for (let k = 0; k < count; k++) {
+                const a = e.atkAngle + (k / count) * Math.PI * 2;
+                this.enemyBullets.push({
+                  x: e.x,
+                  y: e.y,
+                  vx: Math.cos(a) * bSpd,
+                  vy: Math.sin(a) * bSpd,
+                  dmg: e.dmg,
+                  radius: 6,
+                  life: 3.4,
+                });
+              }
             }
           }
         } else {
@@ -1465,12 +1538,13 @@ export class GameEngine {
       const dist = Math.hypot(dx, dy) || 1;
 
       if (d.kind === 'bit' && dist < magnetRange) {
-        const pullSpeed = vacuumAll ? 680 : 340;
+        // Snappy high-speed magnet zip (780 px/s!) so bits never look like drifting enemy bullets
+        const pullSpeed = vacuumAll ? 1250 : 780;
         d.x += (dx / dist) * pullSpeed * dt;
         d.y += (dy / dist) * pullSpeed * dt;
       }
 
-      if (dist < 24) {
+      if (dist < 28) {
         if (d.kind === 'bit') {
           this.bits += d.value;
           this.totalBitsEarned += d.value;
@@ -1505,10 +1579,11 @@ export class GameEngine {
     }
   }
 
-  beginWaveEnd() {
+  beginWaveEnd(fromBoss = false) {
     if (this.state === 'wave_ending') return;
     this.state = 'wave_ending';
-    this.waveEndTimer = 0.78;
+    this.waveEndTimer = fromBoss ? 1.35 : 0.78;
+    this.waveEndBanner = fromBoss ? `WAVE ${this.wave} BOSS CLEAR!` : `WAVE ${this.wave} CLEAR!`;
 
     // Dissolve remaining enemies cleanly
     for (const e of this.enemies) {
@@ -1688,6 +1763,27 @@ export class GameEngine {
     // Screen-space offscreen indicator ONLY for Wave 10 Boss (never for normal mobs, keeping off-screen unpredictability!)
     if (this.boss && this.boss.hp > 0) {
       this.drawOffscreenBossIndicator(ctx, vw, vh, dpr);
+    }
+
+    // Crisp Wave Clear / Boss Clear screen-center pixel banner during wave_ending vacuum!
+    if (this.state === 'wave_ending' && this.waveEndBanner) {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const bw = 380;
+      const bh = 58;
+      const bx = Math.floor((vw - bw) / 2);
+      const by = Math.floor(vh * 0.28);
+      ctx.fillStyle = this.lcdMode ? 'rgba(140, 156, 107, 0.94)' : 'rgba(18, 23, 35, 0.92)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = this.lcdMode ? '#1b2412' : '#ffe047';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.font = `bold 18px 'Press Start 2P', 'DungGeunMo', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = this.lcdMode ? '#16200c' : '#ffe047';
+      ctx.fillText(this.waveEndBanner, vw / 2, by + bh / 2 + 1);
+      ctx.restore();
     }
   }
 

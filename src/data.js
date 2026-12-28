@@ -18,7 +18,7 @@ export const BASE_STATS = {
   speedPct: 0,
   luck: 0,
   harvesting: 5,
-  pickupRange: 72,
+  pickupRange: 96,
 };
 
 export const STAT_META = [
@@ -151,10 +151,10 @@ export const WEAPONS = {
     scaleStat: 'meleeDmg',
     scaleRatio: 0.8,
     cooldown: 1.18,
-    range: 250,
+    range: 270,
     critMult: 1.9,
     knockback: 60,
-    projSpeed: 390,
+    projSpeed: 560,
     projColor: '#5ceeff',
     basePrice: 20,
     desc: '적을 관통하고 되돌아오며 왕복 피해를 주는 회전 디스크입니다.',
@@ -380,29 +380,71 @@ export function formatEffectsHtml(effects) {
 
 export function getWaveConfig(wave) {
   const isBossWave = wave > 0 && wave % 10 === 0;
-  const duration = isBossWave ? (wave >= 20 ? 75 : 65) : Math.min(58, 22 + (wave - 1) * 2);
-  const spawnInterval = Math.max(0.18, 0.94 - (wave - 1) * 0.042);
-  const hpMult = 1 + (wave - 1) * 0.34 + Math.max(0, wave - 6) * 0.22 + Math.max(0, wave - 12) * 0.28;
-  const dmgMult = 1 + (wave - 1) * 0.19 + Math.max(0, wave - 10) * 0.1;
+  const duration = isBossWave ? (wave >= 20 ? 75 : 65) : Math.min(55, 22 + (wave - 1) * 2);
 
-  const pool = ['slime', 'slime'];
-  if (wave >= 2) pool.push('bat', 'bat', 'spitter');
-  if (wave >= 4) pool.push('tank', 'spitter');
-  if (wave >= 5) pool.push('bomber', 'bat');
-  if (wave >= 8) pool.push('spitter', 'tank', 'bomber');
-  if (wave >= 12) pool.push('bomber', 'tank', 'bat', 'spitter');
+  // Much livelier monster density ramp from Wave 1 -> 10 -> 20!
+  const spawnInterval = Math.max(0.2, 0.80 - (wave - 1) * 0.045);
+  const batchSize =
+    wave >= 16 ? 6 :
+    wave >= 12 ? 5 :
+    wave >= 8 ? 4 :
+    wave >= 5 ? 3 :
+    wave >= 2 ? 2 : 1;
+  const initialBurst = Math.min(18, 4 + wave);
+  const maxEnemies = Math.min(175, 34 + wave * 9);
 
-  const batchSize = wave >= 16 ? 4 : wave >= 10 ? 3 : wave >= 5 ? 2 : 1;
+  // NO invisible HP/DMG scaling on Waves 1..20! Tougher waves come from NEW stronger monster species!
+  // Only Endless mode (Wave 21+) applies gentle scaling after all 10 species are introduced.
+  const endlessScale = wave > 20 ? 1 + (wave - 20) * 0.14 : 1;
+
+  // Curated species roster by wave (old monsters stay at exact fixed power; new monsters bring new threats!)
+  const pool = [];
+  if (wave === 1) {
+    pool.push('slime');
+  } else if (wave === 2) {
+    pool.push('slime', 'slime', 'bat', 'bat');
+  } else if (wave === 3) {
+    pool.push('slime', 'bat', 'bat', 'spitter', 'spitter');
+  } else if (wave === 4) {
+    pool.push('slime', 'bat', 'spitter', 'spitter', 'tank');
+  } else if (wave === 5) {
+    pool.push('bat', 'spitter', 'tank', 'bomber', 'bomber');
+  } else if (wave === 6) {
+    pool.push('bat', 'spitter', 'tank', 'tank', 'bomber', 'bomber');
+  } else if (wave === 7) {
+    // New species: Tri-Eye (3-way fan shooter!)
+    pool.push('bat', 'spitter', 'tank', 'bomber', 'tri_eye', 'tri_eye');
+  } else if (wave === 8) {
+    pool.push('bat', 'tank', 'bomber', 'tri_eye', 'tri_eye', 'spitter');
+  } else if (wave === 9) {
+    // New species: Cyber Wolf (fast relentless hunter!)
+    pool.push('tank', 'bomber', 'tri_eye', 'tri_eye', 'cyber_wolf', 'cyber_wolf');
+  } else if (wave === 10) {
+    // Mid-Boss Wave + active minion pressure!
+    pool.push('bat', 'bomber', 'tri_eye', 'cyber_wolf');
+  } else if (wave === 11) {
+    pool.push('tank', 'bomber', 'tri_eye', 'cyber_wolf', 'cyber_wolf');
+  } else if (wave <= 13) {
+    // New species: Mecha Kabuto (heavy armored beetle tank!)
+    pool.push('bomber', 'tri_eye', 'cyber_wolf', 'mecha_beetle', 'mecha_beetle');
+  } else if (wave <= 15) {
+    // New species: Nova Squid (6-way cosmic orb ring!)
+    pool.push('tri_eye', 'cyber_wolf', 'mecha_beetle', 'nova_squid', 'nova_squid', 'bomber');
+  } else {
+    // Wave 16-20+: New species: Reaper Byte (elite high-damage slasher!)
+    pool.push('cyber_wolf', 'mecha_beetle', 'nova_squid', 'nova_squid', 'reaper_byte', 'reaper_byte', 'bomber');
+  }
 
   return {
     wave,
     duration,
     spawnInterval,
     batchSize,
-    hpMult,
-    dmgMult,
+    initialBurst,
+    hpMult: endlessScale,
+    dmgMult: endlessScale,
     pool,
     isBossWave,
-    maxEnemies: Math.min(130, 26 + wave * 6),
+    maxEnemies,
   };
 }

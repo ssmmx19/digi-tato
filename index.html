@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGI-TATO :: 도트몬 아레나</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff" rel="preload" as="font" crossorigin />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="vpet-shell">
+    <!-- Top Compact V-Pet Bezel / HUD Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <span class="led-dot" id="status-led"></span>
+        <span class="brand-title">DIGI-TATO</span>
+        <span class="brand-sub">V-PET ARENA</span>
+      </div>
+
+      <div class="hud-center" id="hud-combat-bar" hidden>
+        <div class="hud-meter hp-meter" title="체력 (HP)">
+          <span class="meter-label">HP</span>
+          <div class="meter-track">
+            <div class="meter-fill hp-fill" id="hud-hp-fill"></div>
+            <span class="meter-text" id="hud-hp-text">20 / 20</span>
+          </div>
+        </div>
+
+        <div class="hud-wave-box">
+          <div class="wave-badge" id="hud-wave-label">WAVE 1</div>
+          <div class="wave-timer" id="hud-timer">20</div>
+        </div>
+
+        <div class="hud-meter xp-meter" title="레벨 및 경험치">
+          <span class="meter-label" id="hud-lv-label">LV.1</span>
+          <div class="meter-track">
+            <div class="meter-fill xp-fill" id="hud-xp-fill"></div>
+            <span class="meter-text" id="hud-xp-text">0 / 16</span>
+          </div>
+        </div>
+
+        <div class="hud-bits" title="보유 비트 (상점 화폐)">
+          <span class="bit-icon">◆</span>
+          <span id="hud-bits-text">0</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button class="px-btn sm" id="btn-aim-mode" title="자동 조준 / 마우스 수동 조준 전환">조준: 자동</button>
+        <button class="px-btn sm" id="btn-lcd-mode" title="컬러 도트 / 클래식 다마고치 LCD 흑백 전환">화면: 컬러</button>
+        <button class="px-btn sm" id="btn-sfx" title="8비트 효과음 켜기/끄기">SFX: ON</button>
+        <button class="px-btn sm" id="btn-pause" title="일시정지 (ESC / P)" hidden>일시정지</button>
+      </div>
+    </header>
+
+    <!-- Main Viewport Stage (Fills remaining height cleanly within 100vh) -->
+    <main class="stage-wrap">
+      <div class="lcd-screen" id="lcd-screen">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Combat Bottom Mini Weapon Bar & Boss Bar -->
+        <div class="boss-bar-wrap" id="boss-bar-wrap" hidden>
+          <div class="boss-name" id="boss-name">WARNING :: DARK OVERLORD</div>
+          <div class="boss-track">
+            <div class="boss-fill" id="boss-hp-fill"></div>
+          </div>
+        </div>
+
+        <div class="combat-bottom-bar" id="combat-bottom-bar" hidden>
+          <div class="mini-weapons" id="hud-weapon-strip"></div>
+          <div class="combat-hint">방향키 / WASD 이동 · 자동 공격 · ESC 일시정지</div>
+        </div>
+
+        <!-- Overlay: Title & Character Select -->
+        <section class="overlay-screen" id="screen-title">
+          <div class="title-card">
+            <div class="title-header">
+              <div class="title-tag">DIGITAL MONSTER × ARENA SURVIVOR</div>
+              <h1 class="pixel-logo">DIGI-TATO</h1>
+              <p class="title-desc">
+                웨이브를 버텨 비트를 모으고, 상점에서 무기를 최대 6개까지 장착·합성해<br />
+                <strong>10·20웨이브 보스</strong>를 격파하고 끝까지 살아남으세요!
+              </p>
+            </div>
+
+            <div class="char-select-label">스타터 도트몬 선택</div>
+            <div class="char-grid" id="char-grid"></div>
+
+            <div class="title-actions">
+              <button class="px-btn primary lg" id="btn-start-game">게임 시작 ▶</button>
+            </div>
+
+            <div class="controls-legend">
+              <span><b>방향키</b> 이동 · 메뉴 탐색</span>
+              <span><b>SPACE</b> 선택 · 구매 · 합성</span>
+              <span><b>F 꾹</b> 상점 리롤</span>
+              <span><b>ENTER 꾹</b> 웨이브 출격</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay: Level-Up Stat Picker (Between Wave & Shop) -->
+        <section class="overlay-screen" id="screen-levelup" hidden>
+          <div class="modal-panel levelup-panel">
+            <div class="modal-header">
+              <div>
+                <div class="modal-kicker" id="levelup-kicker">LEVEL UP!</div>
+                <h2 class="modal-title">도트몬 데이터 진화 선택</h2>
+              </div>
+              <div class="header-right-bits">
+                <span class="bit-pill">◆ <span id="levelup-bits">0</span></span>
+                <button class="px-btn sm warn hold-btn" id="btn-levelup-reroll">
+                  <span class="hold-fill" id="levelup-reroll-fill"></span>
+                  <span class="hold-label">리롤 [F 꾹] (◆<span id="levelup-reroll-cost">2</span>)</span>
+                </button>
+              </div>
+            </div>
+            <div class="upgrade-grid" id="levelup-grid"></div>
+          </div>
+        </section>
+
+        <!-- Overlay: Brotato-Style V-Pet Shop -->
+        <section class="overlay-screen" id="screen-shop" hidden>
+          <div class="shop-layout">
+            <!-- Left + Center Main Column -->
+            <div class="shop-main">
+              <div class="shop-top">
+                <div>
+                  <div class="modal-kicker" id="shop-wave-kicker">WAVE 1 CLEAR!</div>
+                  <h2 class="modal-title">디지 상점 (SHOP)</h2>
+                </div>
+                <div class="shop-top-right">
+                  <div class="bit-pill big">◆ <span id="shop-bits">0</span></div>
+                  <button class="px-btn warn hold-btn" id="btn-shop-reroll">
+                    <span class="hold-fill" id="shop-reroll-fill"></span>
+                    <span class="hold-label">상점 리롤 [F 꾹] (◆<span id="shop-reroll-cost">2</span>)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 4 Shop Cards -->
+              <div class="shop-cards" id="shop-cards"></div>
+
+              <!-- Bottom: Equipped 6 Weapons + Set Synergies + Passive Bag -->
+              <div class="loadout-row">
+                <div class="weapons-panel">
+                  <div class="panel-head">
+                    <span>장착 무기 (<span id="shop-weapon-count">1</span>/6)</span>
+                    <span class="panel-tip">클릭: 같은 등급 합성 / 분해</span>
+                  </div>
+                  <div class="weapon-slots" id="shop-weapon-slots"></div>
+                  <div class="synergy-bar" id="shop-synergy-bar"></div>
+                </div>
+
+                <div class="items-panel">
+                  <div class="panel-head">
+                    <span>보유 칩 & 간식 (<span id="shop-item-count">0</span>)</span>
+                  </div>
+                  <div class="owned-items" id="shop-owned-items"></div>
+                </div>
+              </div>
+
+              <!-- Weapon Action Popbar -->
+              <div class="weapon-action-bar" id="weapon-action-bar" hidden>
+                <div class="wa-info" id="wa-info"></div>
+                <div class="wa-buttons">
+                  <button class="px-btn accent sm" id="btn-weapon-merge" hidden>합성 (등급 UP!)</button>
+                  <button class="px-btn danger sm" id="btn-weapon-sell">분해 (+◆0)</button>
+                  <button class="px-btn sm" id="btn-weapon-close">닫기</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Stats + Next Wave Button -->
+            <aside class="shop-sidebar">
+              <div class="sidebar-head">
+                <canvas id="shop-char-preview" width="48" height="48"></canvas>
+                <div>
+                  <div class="sidebar-char-name" id="shop-char-name">코로비트</div>
+                  <div class="sidebar-char-lv" id="shop-char-lv">LV.1</div>
+                </div>
+              </div>
+              <div class="stats-list" id="shop-stats-list"></div>
+              <button class="px-btn primary lg full-w hold-btn" id="btn-next-wave">
+                <span class="hold-fill" id="next-wave-fill"></span>
+                <span class="hold-label" id="next-wave-label">웨이브 2 출격 [ENTER 꾹] ▶</span>
+              </button>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Overlay: Pause -->
+        <section class="overlay-screen" id="screen-pause" hidden>
+          <div class="modal-panel compact-panel">
+            <div class="modal-kicker">SYSTEM PAUSED</div>
+            <h2 class="modal-title">일시정지</h2>
+            <p class="compact-desc">잠시 쉬어가는 중입니다. 전투로 돌아가거나 처음부터 다시 시작할 수 있어요.</p>
+            <div class="compact-actions">
+              <button class="px-btn primary" id="btn-resume">계속하기 (ESC)</button>
+              <button class="px-btn danger" id="btn-quit-title">타이틀로 돌아가기</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay: Game Over / Victory -->
+        <section class="overlay-screen" id="screen-end" hidden>
+          <div class="modal-panel compact-panel">
+            <div class="modal-kicker" id="end-kicker">RUN COMPLETE</div>
+            <h2 class="modal-title" id="end-title">GAME OVER</h2>
+            <div class="end-stats" id="end-stats"></div>
+            <div class="compact-actions">
+              <button class="px-btn accent" id="btn-endless" hidden>무한 모드 계속하기 ▶</button>
+              <button class="px-btn primary" id="btn-retry">다시 도전하기</button>
+              <button class="px-btn" id="btn-end-title">캐릭터 선택</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
